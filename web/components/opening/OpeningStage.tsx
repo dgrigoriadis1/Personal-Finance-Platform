@@ -22,6 +22,13 @@ export function stillOnly(): boolean {
 const CutContext = createContext<{ cut: number; stopped: boolean }>({ cut: 0, stopped: true });
 export const useOpeningCut = () => useContext(CutContext);
 
+/**
+ * Hand-off step 10, frames 3 and 4: the computer hero says when someone has dragged, scrolled or opened its stack;
+ * the section then fades the footage out to the look's own page (data-lit) and stops the loop on its still.
+ */
+const LightContext = createContext<(lit: boolean) => void>(() => {});
+export const useOpeningLight = () => useContext(LightContext);
+
 type Footage = Readonly<Record<FootageShape, OpeningLoop>>;
 
 /**
@@ -104,6 +111,7 @@ export function OpeningBackdrop({
           onTimeUpdate={(e) => onCut(cutAt(e.currentTarget.currentTime, loop.durationMs))}
         />
       )}
+      {/* Its ::after is the look's own page, faded in over the footage once the computer hero's stack is in use (CSS, data-lit). */}
       <div className="opening-wash" />
     </div>
   );
@@ -125,7 +133,13 @@ export function OpeningStage({ footage, labelledBy, children }: { footage: Foota
   const [stopped, setStopped] = useState(false);
   const [state, setState] = useState<FootageState>("off");
   const [cut, setCut] = useState(0);
+  const [lit, setLitState] = useState(false);
   const lastCut = useRef(0);
+  const setLit = useCallback((on: boolean) => {
+    setLitState(on);
+    // The footage is under the light page now, so it stops on its still, as after a tap.
+    if (on) setStopped(true);
+  }, []);
 
   useEffect(() => {
     setStill(stillOnly());
@@ -182,9 +196,11 @@ export function OpeningStage({ footage, labelledBy, children }: { footage: Foota
   const moving = screenMayChange(motion);
 
   return (
-    <section className="opening" aria-labelledby={labelledBy} data-motion={motion}>
+    <section className="opening" aria-labelledby={labelledBy} data-motion={motion} data-lit={lit ? "true" : undefined}>
       <OpeningBackdrop footage={footage} loop={loop} onState={setState} onCut={onCut} />
-      <CutContext.Provider value={{ cut: moving ? cut : 0, stopped: !moving }}>{children}</CutContext.Provider>
+      <LightContext.Provider value={setLit}>
+        <CutContext.Provider value={{ cut: moving ? cut : 0, stopped: !moving }}>{children}</CutContext.Provider>
+      </LightContext.Provider>
     </section>
   );
 }

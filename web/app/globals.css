@@ -126,6 +126,10 @@
   /* Design step 20: the starting tilts, in degrees (lib/ui/settle.ts settles them flat). */
   --tilt-phone: 3;
   --tilt-stack: 6;
+  /* Design step 20 (tokens-v2 --anna-dur-phone-settle): the opening phone glides up into place, and the computer
+     hero's stack comes in, in 300 ms, ease-out, once. */
+  --dur-phone-settle: 300ms;
+  --phone-rise: var(--space-6);
   --press-depth: 4px;
   --press-scale: 0.98;
   --tactile-press: 2px;   /* Tactile press: 2 px down (design step 22) */
@@ -241,6 +245,8 @@
   /* Quiet text and hairlines on the dark opening (the computer hero's hint, labels and lines). */
   --opening-muted: #c7c7cd;
   --opening-line: rgba(255, 255, 255, 0.24);
+  /* The hero stack's top layer edge on the dark opening (the white top bar, shaded to 72%, as lib/ui/brand.ts shade()). */
+  --opening-top-edge: #B7B7B7;
   /* The word Anna on the dark opening: Anna red, lightened to keep 4.5:1 on the wash (tests/layout.test.ts). */
   --opening-anna: #f0a08e;
   /* Dimitri, Dec 22, 9:41 AM: "Bigger logo". The name logo is about 60% of a 390 px phone's width (234 px, 72 px tall),
@@ -1037,7 +1043,7 @@ input[type="checkbox"].switch:checked::before { translate: calc(var(--switch-w) 
 .hero-name-svg { height: var(--hero-name-h); width: auto; max-width: 100%; aspect-ratio: 318 / 97; overflow: visible; }
 @keyframes hero-name { 0%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(25%) scale(0.6); visibility: hidden; } }
 @keyframes hero-in { from { opacity: 0; transform: translateY(var(--space-4)); } }
-.hero-side { grid-area: side; position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-width: 0; animation: hero-in var(--dur-sheet) var(--ease) var(--hero-intro-late) both; }
+.hero-side { grid-area: side; position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-width: 0; animation: hero-in var(--dur-phone-settle) var(--ease) var(--hero-intro-late) both; }
 .hero-stage { display: flex; flex-direction: column; gap: var(--space-4); }
 .hero-stage[hidden] { display: none; }
 .hero-stack {
@@ -1068,7 +1074,7 @@ input[type="checkbox"].switch:checked::before { translate: calc(var(--switch-w) 
 .hero-slab-box { position: relative; display: grid; place-items: center; width: var(--hero-slab-w); height: var(--hero-slab-h); margin-top: calc(var(--band) - var(--hero-slab-h)); perspective: var(--hero-perspective); }
 .hero-slab {
   position: relative; display: block; width: var(--hero-slab); height: var(--hero-slab); border-radius: var(--radius-lg); background: var(--c);
-  transform-style: preserve-3d; transform: rotateX(var(--hero-tilt)) rotateZ(calc(45deg + var(--turn) * 1deg)); transition: transform var(--dur-move) var(--ease);
+  transform-style: preserve-3d; transform: rotateY(calc(var(--lean, 0) * 1deg)) rotateX(var(--hero-tilt)) rotateZ(calc(45deg + var(--turn) * 1deg)); transition: transform var(--dur-move) var(--ease);
 }
 .hero-slab::before { content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); background: var(--e); transform: translateZ(calc(-1 * var(--hero-depth))); }
 .hero-layer-text { display: flex; flex-direction: column; min-width: 0; translate: 0 calc((var(--band) - var(--hero-slab-h)) / 2); }
@@ -1125,6 +1131,22 @@ input[type="checkbox"].switch:checked::before { translate: calc(var(--switch-w) 
 .opening-device { rotate: calc(var(--settle, var(--tilt-phone)) * 1deg); }
 .hero-stack { rotate: calc(var(--settle, var(--tilt-stack)) * 1deg); }
 @media (prefers-reduced-motion: reduce) { .opening-device, .hero-stack { rotate: none; } }
+/* Design step 20: the phone glides up into place as the logo settles above it (hand-off step 10, "as the phone rises"),
+   300 ms, ease-out, once, ending with the fold. Part of the intro; Reduce motion turns it off below. */
+.opening-device { animation: device-rise var(--dur-phone-settle) var(--ease) calc(var(--logo-fold) - var(--dur-phone-settle)) both; }
+@keyframes device-rise { from { transform: translateY(var(--phone-rise)); } to { transform: none; } }
+/* Hand-off step 10, frames 3 and 4: once someone drags, scrolls or opens the computer hero's stack, the footage fades out
+   to the look's own page (opacity only) and the words take the look's colours again. Computer layout only. */
+.opening-wash::after { content: ""; position: absolute; inset: 0; background: var(--page-bg, var(--page)); opacity: 0; transition: opacity var(--dur-move) var(--ease); }
+.opening { --hero-top-edge: var(--opening-top-edge); }
+@media (min-width: 1024px), (min-width: 821px) and (pointer: fine) {
+  .opening[data-lit] .opening-wash::after { opacity: 1; }
+  .opening[data-lit] {
+    --ink: inherit; --num: inherit; --muted: inherit; --line: inherit; --accent: inherit; --on-accent: inherit; --focus: inherit;
+    --anna-red-text: inherit; --logo-top: inherit; --hero-top-edge: color-mix(in srgb, var(--logo-top) 72%, var(--opening-device-edge)); color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) { .opening-wash::after { transition: none; } }
 /* Motion budget (lib/opening/motion.ts, backlog 37): the section names the one thing moving on its own (data-motion), and
    only that one moves. The phone hovers only when it's its turn, which is only where the footage can't play. */
 .opening[data-motion="hover"] .opening-device { animation: device-hover var(--opening-hover-dur) ease-in-out infinite; }

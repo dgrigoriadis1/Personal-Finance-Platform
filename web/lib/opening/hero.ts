@@ -38,3 +38,22 @@ export function focusFromKeys(el: { matches(selectors: string): boolean }): bool
     return true;
   }
 }
+
+/**
+ * Hand-off step 10, frames 3 and 4: once someone drags, scrolls or turns the stack, or opens a layer, the footage
+ * fades out to the light page. Shut, unturned and with no layer open, the hero sits on the footage again.
+ */
+export const heroLit = (s: { fan: number; turn: number; view: string | null }) => s.fan > 0 || s.turn !== 0 || s.view !== null;
+
+/** How far (degrees) the stack tilts toward the mouse at the edge of the stack (hand-off step 10: "a few degrees"). */
+export const LEAN_MAX = 4;
+
+/**
+ * The tilt toward a mouse at `x` over a stack from `left`, `width` wide: 0 at the centre, LEAN_MAX at either edge,
+ * leaning the side the mouse is on, and never past LEAN_MAX when the mouse is beyond the edge.
+ */
+export function leanToward(x: number, left: number, width: number): number {
+  if (!(width > 0) || !Number.isFinite(x) || !Number.isFinite(left)) return 0;
+  const share = Math.min(1, Math.max(-1, ((x - left) / width - 0.5) * 2));
+  return Math.round(share * LEAN_MAX * 10) / 10 + 0;
+}

@@ -6,10 +6,11 @@ import { BlockMark } from "@/components/BrandMark";
 import { useScrollSettle } from "@/lib/ui/settle";
 import { RichText } from "@/components/RichText";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
-import { HERO_LAYERS, clampFan, fanStep, focusFromKeys, turnStep, wheelFan, type HeroLayer } from "@/lib/opening/hero";
+import { HERO_LAYERS, clampFan, fanStep, focusFromKeys, heroLit, leanToward, turnStep, wheelFan, type HeroLayer } from "@/lib/opening/hero";
 import { SAMPLE_PERSON, SAMPLE_PURCHASE, type SampleFigures } from "@/lib/opening/sample";
-import { LOGO_COLOURS, LOGO_INK_ON_DARK, shade } from "@/lib/ui/brand";
+import { LOGO_COLOURS, shade } from "@/lib/ui/brand";
 import { formatDay, formatMoney, formatMonth } from "@/lib/ui/money";
+import { useOpeningLight } from "./OpeningStage";
 
 type Copy = Dictionary["opening"];
 const fill = (text: string, vars: Record<string, string>) => Object.entries(vars).reduce((out, [k, v]) => out.split(`{${k}}`).join(v), text);
@@ -20,9 +21,12 @@ export const STACK_TILT = 6;
 /** Where each layer's real tool lives, for the Reduce motion list. */
 const TOOL_HREF: Record<HeroLayer, string> = { check: "/check", payday: "/budget", budget: "/budget", cards: "/tools/credit-cards", goals: "/budget" };
 
-/** Layer colours, top to bottom: the logo's on-dark top bar (the hero sits on the footage), then its four colours (never two the same in one stack). */
-const LAYER_FILL: Record<HeroLayer, string> = { check: LOGO_INK_ON_DARK, payday: LOGO_COLOURS[3], budget: LOGO_COLOURS[2], cards: LOGO_COLOURS[1], goals: LOGO_COLOURS[0] };
-const LAYER_EDGE: Record<HeroLayer, string> = { check: shade(LOGO_INK_ON_DARK, 0.72), payday: shade(LOGO_COLOURS[3], 0.8), budget: shade(LOGO_COLOURS[2], 0.8), cards: shade(LOGO_COLOURS[1], 0.8), goals: shade(LOGO_COLOURS[0], 0.8) };
+/**
+ * Layer colours, top to bottom: the logo's top bar, then its four colours (never two the same in one stack). The top
+ * bar follows --logo-top: white on the footage, the look's own logo ink once the footage has faded to the page.
+ */
+const LAYER_FILL: Record<HeroLayer, string> = { check: "var(--logo-top)", payday: LOGO_COLOURS[3], budget: LOGO_COLOURS[2], cards: LOGO_COLOURS[1], goals: LOGO_COLOURS[0] };
+const LAYER_EDGE: Record<HeroLayer, string> = { check: "var(--hero-top-edge)", payday: shade(LOGO_COLOURS[3], 0.8), budget: shade(LOGO_COLOURS[2], 0.8), cards: shade(LOGO_COLOURS[1], 0.8), goals: shade(LOGO_COLOURS[0], 0.8) };
 
 /** The money check total waits for the card data; everything else is on the first paint. */
 function CheckTotal({ full, locale }: { full: Promise<SampleFigures>; locale: Locale }) {
@@ -105,6 +109,8 @@ function ViewLines({ id, o, base, full, locale }: { id: HeroLayer; o: Copy; base
  * slogan low on the left with Start and "I already use Anna" under it (shared with the phone opening).
  * Drag, scroll or the arrow keys turn the stack and fan its layers apart; each layer names its part with a sample figure for one made-up person, worked out by Anna's
  * engines. A layer opens into that tool's sample screen with "Make my own" and "Back to the stack".
+ * Once someone drags, scrolls or opens it, the footage fades out to the look's own page (frames 3 and 4), and while a
+ * mouse is over it the stack tilts a few degrees toward it (design step 22, item 6). It never moves on its own.
  * Reduce motion shows the stack still, with the five parts listed beside it as links (CSS picks which).
  * CSS 3D transforms only, no packages.
  */
@@ -112,7 +118,13 @@ export function OpeningHero({ o, locale, base, full }: { o: Copy; locale: Locale
   const [fan, setFan] = useState(0);
   const [turn, setTurn] = useState(0);
   const [view, setView] = useState<HeroLayer | null>(null);
+  // Hand-off step 10: a few degrees toward the mouse, only while it's over the stack (never on its own).
+  const [lean, setLean] = useState(0);
   const stack = useRef<HTMLDivElement>(null);
+  // Frames 3 and 4: once the stack is in use, the footage fades out to the page (OpeningStage).
+  const setLit = useOpeningLight();
+  const lit = heroLit({ fan, turn, view });
+  useEffect(() => setLit(lit), [lit, setLit]);
   // Design step 20: on a computer the stack, not a phone, starts tilted and settles flat as you scroll.
   useScrollSettle(stack, STACK_TILT);
   const viewTitle = useRef<HTMLHeadingElement>(null);
@@ -163,6 +175,10 @@ export function OpeningHero({ o, locale, base, full }: { o: Copy; locale: Locale
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
+    if (!d && e.pointerType === "mouse") {
+      const r = e.currentTarget.getBoundingClientRect();
+      setLean(leanToward(e.clientX, r.left, r.width));
+    }
     if (!d || d.id !== e.pointerId) return;
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
@@ -202,12 +218,14 @@ export function OpeningHero({ o, locale, base, full }: { o: Copy; locale: Locale
           data-open={open ? "true" : undefined}
           data-fan={fan.toFixed(2)}
           data-turn={String(Math.round(turn))}
-          style={{ "--fan": fan, "--turn": turn } as CSSProperties}
+          data-lean={String(lean)}
+          style={{ "--fan": fan, "--turn": turn, "--lean": lean } as CSSProperties}
           onKeyDown={onKeyDown}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
+          onPointerLeave={() => setLean(0)}
         >
           <ol className="hero-layers">
             {HERO_LAYERS.map((id, i) => (

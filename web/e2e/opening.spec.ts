@@ -65,6 +65,8 @@ for (const locale of ["en", "fr"] as const) {
       await expect(page.locator(".hero-side")).toBeHidden();
 
       // Top to bottom: logo (about 60% of the screen's width), phone, slogan, Start; Start clear of the floating pill.
+      // Measured once the intro (the fold and the phone gliding up into place) has finished.
+      await waitForSettled(page);
       const [l, d, s, st, pill] = [await box(page, ".opening-logo-svg"), await box(page, ".opening-device"), await slogan.boundingBox(), await start.boundingBox(), await box(page, ".tab-pill-bar")];
       expect(Math.abs(l.width - 0.6 * 390)).toBeLessThanOrEqual(2);
       expect(st!.y + st!.height).toBeLessThanOrEqual(844);

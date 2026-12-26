@@ -6,7 +6,8 @@
  *
  * The rule, in order:
  * 1. Reduce motion, data saver or a slow connection: nothing moves.
- * 2. First the intro (the logo folding in from the stack; on a computer, the name then stepping aside for the stack).
+ * 2. First the intro (the logo folding in from the stack as the phone glides up under it, design step 20; on a
+ *    computer, the name then stepping aside for the stack).
  *    The footage waits until it has finished and the page has loaded.
  * 3. A tap anywhere stops everything on the still.
  * 4. Then the footage loop. The phone screen changes only on the footage's cuts, so the two move as one loop.
